@@ -1,195 +1,92 @@
 import 'package:flutter/material.dart';
+
+import '../core/app_state.dart';
+import '../core/l10n.dart';
+import '../core/theme.dart';
+import '../widgets/app_page.dart';
+import '../widgets/common.dart';
 import 'booking_confirmed_screen.dart';
 
+/// 11 Review and confirm
 class ReviewConfirmScreen extends StatelessWidget {
-  final VoidCallback? onBack;
-
-  const ReviewConfirmScreen({super.key, this.onBack});
+  const ReviewConfirmScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF7F9F4),
-        body: Column(
-          children: [
-            // Top Green Gradient Header
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.only(top: 48, bottom: 20, right: 16, left: 16),
-              decoration: const BoxDecoration(
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(24),
-                  bottomRight: Radius.circular(24),
-                ),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFF3B5616),
-                    Color(0xFF587E23),
-                  ],
-                ),
-              ),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      if (onBack != null) {
-                        onBack!();
-                      } else if (Navigator.of(context).canPop()) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                    child: const Icon(Icons.arrow_back_ios, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 8),
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    final s = appState;
+    final rows = [
+      (context.t('Venue', 'الملعب'), context.l(s.venue.name)),
+      (context.t('Court', 'الكورت'), context.l(s.court.name)),
+      (
+        context.t('Date', 'التاريخ'),
+        '${context.l(s.day.label)}${context.t(', ', '، ')}'
+            '${context.l(s.slot.label)}'
+      ),
+      (
+        context.t('Players', 'اللاعبين'),
+        context.t('4 (3 accepted)', '4 (3 وافقوا)')
+      ),
+      (context.t('Price', 'السعر'), egp(context, s.court.price)),
+    ];
+    return AppPage(
+      title: context.t('Review', 'المراجعة'),
+      showBack: true,
+      bottom: AppButton(
+        context.t('Confirm booking', 'أكّد الحجز'),
+        onPressed: () {
+          appState.confirmBooking();
+          // Back from the confirmation goes home, not into the old steps.
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute<void>(
+                builder: (_) => const BookingConfirmedScreen()),
+            (route) => route.isFirst,
+          );
+        },
+      ),
+      children: [
+        PageHeading(context.t('Review your booking', 'راجع حجزك')),
+        GlassCard(
+          color: const Color(0x99FFFFFF),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Column(
+            children: [
+              for (final (label, value) in rows)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
                     children: [
-                      Text(
-                        'المراجعة',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.white70,
-                        ),
-                      ),
-                      Text(
-                        'راجع حجزك',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
+                      Text(label,
+                          style: const TextStyle(color: AppColors.muted)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(value,
+                            textAlign: TextAlign.end,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w700)),
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    // Summary Details Card
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Colors.black12,
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        children: [
-                          _buildRow('الملعب', 'جرين كلوب'),
-                          const Divider(height: 24, color: Color(0xFFE2E8D8)),
-                          _buildRow('الكورت', 'ملعب بادل 2'),
-                          const Divider(height: 24, color: Color(0xFFE2E8D8)),
-                          _buildRow('التاريخ', 'الخميس 5 ديسمبر | 8:00 م'),
-                          const Divider(height: 24, color: Color(0xFFE2E8D8)),
-                          _buildRow('الدورة', '4 لاعبين وأقفلوا'),
-                          const Divider(height: 24, color: Color(0xFFE2E8D8)),
-                          _buildRow('السعر', '260 جنيه', valueColor: const Color(0xFF587E23), isBold: true),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // Notice Banner
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE9F0D8),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        children: const [
-                          Icon(Icons.info_outline, color: Color(0xFF3B5616)),
-                          SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              'مفيش دفع أونلاين دلوقتي - هتدفع في الملعب وانت في الملعب',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF3B5616),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const Spacer(),
-
-                    // Confirm Button
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (context) => const BookingConfirmedScreen(),
-                            ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFCC4E1B),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: const Text(
-                          'أكد الحجز',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
                 ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRow(String label, String value, {Color valueColor = const Color(0xFF1E1E1E), bool isBold = false}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-            color: Color(0xFF6E7C66),
+            ],
           ),
         ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
-            color: valueColor,
+        const SizedBox(height: 20),
+        GlassCard(
+          color: const Color(0x80EEF0D2),
+          borderColor: const Color(0x80FFFFFF),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                  context.t('No online payment now', 'مفيش دفع أونلاين دلوقتي'),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700, color: AppColors.oliveDark)),
+              const SizedBox(height: 4),
+              Text(
+                  context.t('You pay in the app when you are at the venue',
+                      'هتدفع من التطبيق وإنت في الملعب'),
+                  style: Theme.of(context).textTheme.bodySmall),
+            ],
           ),
         ),
       ],

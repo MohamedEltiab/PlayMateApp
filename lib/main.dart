@@ -1,8 +1,11 @@
 import 'package:device_preview/device_preview.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'core/app_state.dart';
+import 'core/theme.dart';
 import 'screens/splash_screen.dart';
-import 'screens/home_screen.dart';
 
 void main() {
   runApp(
@@ -14,48 +17,25 @@ void main() {
 }
 
 class PlayMateApp extends StatelessWidget {
-  const PlayMateApp({super.key});
+  final Widget home;
+
+  const PlayMateApp({super.key, this.home = const SplashScreen()});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      locale: DevicePreview.locale(context),
-      builder: DevicePreview.appBuilder,
-      title: 'PlayMate',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF587E23),
-          primary: const Color(0xFF587E23),
-        ),
-        useMaterial3: true,
+    return ListenableBuilder(
+      listenable: appState,
+      builder: (context, _) => MaterialApp(
+        title: 'PlayMate',
+        debugShowCheckedModeBanner: false,
+        // The app's own language switch decides the locale.
+        locale: appState.locale,
+        supportedLocales: const [Locale('ar'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: DevicePreview.appBuilder,
+        theme: buildTheme(appState.locale),
+        home: home,
       ),
-      home: const MainNavigationWrapper(),
     );
-  }
-}
-
-class MainNavigationWrapper extends StatefulWidget {
-  const MainNavigationWrapper({super.key});
-
-  @override
-  State<MainNavigationWrapper> createState() => _MainNavigationWrapperState();
-}
-
-class _MainNavigationWrapperState extends State<MainNavigationWrapper> {
-  bool _isSplashDone = false;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!_isSplashDone) {
-      return SplashScreen(
-        onSessionChecked: () {
-          setState(() {
-            _isSplashDone = true;
-          });
-        },
-      );
-    }
-    return const HomeScreen();
   }
 }

@@ -1,256 +1,107 @@
 import 'package:flutter/material.dart';
-import 'notifications_screen.dart';
 
+import '../core/app_state.dart';
+import '../core/l10n.dart';
+import '../core/theme.dart';
+import '../widgets/app_page.dart';
+import '../widgets/common.dart';
+import 'rate_venue_screen.dart';
+
+/// 13 Pay in the app at the venue
 class PayAtVenueScreen extends StatefulWidget {
-  final VoidCallback? onBack;
-
-  const PayAtVenueScreen({super.key, this.onBack});
+  const PayAtVenueScreen({super.key});
 
   @override
   State<PayAtVenueScreen> createState() => _PayAtVenueScreenState();
 }
 
 class _PayAtVenueScreenState extends State<PayAtVenueScreen> {
-  String _selectedPaymentMethod = 'كارت';
+  static const _methods = [
+    L('Card', 'كارت'),
+    L('Wallet', 'محفظة'),
+    L('Other', 'أخرى'),
+  ];
+  int _method = 0;
 
-  final List<String> _paymentMethods = ['كارت', 'محفظة', 'أخرى (أم كاش)'];
+  void _pay() {
+    appState.update(() => appState.paid = true);
+    Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const RateVenueScreen()));
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF7F9F4),
-        body: Column(
-          children: [
-            // Top Green Gradient Header
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.only(top: 48, bottom: 20, right: 16, left: 16),
-              decoration: const BoxDecoration(
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(24),
-                  bottomRight: Radius.circular(24),
-                ),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFF3B5616),
-                    Color(0xFF587E23),
-                  ],
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    final b = appState.booking;
+    final text = Theme.of(context).textTheme;
+    final share = egp(context, (b.court.price / 4).ceil());
+    return AppPage(
+      title: context.t('Pay', 'الدفع'),
+      showBack: true,
+      bottom: appState.paid
+          ? AppButton(context.t('Rate the venue', 'قيّم الملعب'),
+              onPressed: () => context.push(const RateVenueScreen()))
+          : AppButton(context.t('Pay $share', 'ادفع $share'), onPressed: _pay),
+      children: [
+        PageHeading(
+          context.t('You are at the venue', 'إنت في الملعب'),
+          subtitle: context.t(
+              'Pay your share inside the app', 'ادفع نصيبك من التطبيق'),
+        ),
+        GlassCard(
+          color: const Color(0x99FFFFFF),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                  '${context.l(b.court.name)}${context.t(', ', '، ')}'
+                  '${context.l(b.venue.name)}',
+                  style: text.titleSmall),
+              const SizedBox(height: 6),
+              Text(
+                  context.t('Total ${egp(context, b.court.price)} | 4 players',
+                      'الإجمالي ${egp(context, b.court.price)} | 4 لاعبين'),
+                  style: text.bodySmall),
+              const SizedBox(height: 10),
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      GestureDetector(
-                        onTap: () {
-                          if (widget.onBack != null) {
-                            widget.onBack!();
-                          } else if (Navigator.of(context).canPop()) {
-                            Navigator.of(context).pop();
-                          }
-                        },
-                        child: const Icon(Icons.arrow_back_ios, color: Colors.white, size: 20),
-                      ),
-                      const SizedBox(width: 8),
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'الدفع',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.white70,
-                            ),
-                          ),
-                          Text(
-                            'إنت في الملعب',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                  Expanded(
+                    child: Text(context.t('Your share', 'نصيبك'),
+                        style: const TextStyle(color: AppColors.muted)),
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'ادفع حصتك من التطبيق',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.white90,
-                    ),
-                  ),
+                  if (appState.paid) ...[
+                    Pill(context.t('Paid', 'مدفوع')),
+                    const SizedBox(width: 10),
+                  ],
+                  Text(share,
+                      style: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.w700)),
                 ],
               ),
-            ),
-
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Amount Breakdown Card
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Colors.black12,
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        children: const [
-                          Text(
-                            'ملعب بادل 2 - جرين كلوب',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF1E1E1E),
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'الإجمالي 260 جنيه | 4 لاعبين',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF6E7C66),
-                            ),
-                          ),
-                          SizedBox(height: 16),
-                          Text(
-                            '65 جنيه',
-                            style: TextStyle(
-                              fontSize: 32,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFFCC4E1B),
-                            ),
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            'حصتك التقسيم والمبلغ المتبقي',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF6E7C66),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    const Text(
-                      'طريقة الدفع (المزود لم يحدد)',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF1E1E1E),
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    // Payment Method Options
-                    ..._paymentMethods.map((method) {
-                      final isSelected = method == _selectedPaymentMethod;
-                      return GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _selectedPaymentMethod = method;
-                          });
-                        },
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                          decoration: BoxDecoration(
-                            color: isSelected ? const Color(0xFFE9F0D8) : Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: isSelected ? const Color(0xFF587E23) : const Color(0xFFE2E8D8),
-                              width: 1,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                method,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                  color: isSelected ? const Color(0xFF3B5616) : const Color(0xFF1E1E1E),
-                                ),
-                              ),
-                              Radio<String>(
-                                value: method,
-                                groupValue: _selectedPaymentMethod,
-                                activeColor: const Color(0xFF587E23),
-                                onChanged: (value) {
-                                  if (value != null) {
-                                    setState(() {
-                                      _selectedPaymentMethod = value;
-                                    });
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }),
-
-                    const Spacer(),
-
-                    // Pay Button
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (context) => const NotificationsScreen(),
-                            ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFCC4E1B),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: const Text(
-                          'ادفع 65 جنيه',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+            ],
+          ),
+        ),
+        SectionTitle(context.t('Payment method', 'طريقة الدفع')),
+        for (final (i, method) in _methods.indexed) ...[
+          Semantics(
+            inMutuallyExclusiveGroup: true,
+            checked: i == _method,
+            child: GlassCard(
+              radius: 12,
+              color: i == _method
+                  ? const Color(0xB3FFFFFF)
+                  : const Color(0x66FFFFFF),
+              borderColor: i == _method ? AppColors.olive : AppColors.border,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+              onTap: () => setState(() => _method = i),
+              child: SizedBox(
+                width: double.infinity,
+                child: Text(context.l(method), style: text.titleSmall),
               ),
             ),
-          ],
-        ),
-      ),
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
     );
   }
 }
